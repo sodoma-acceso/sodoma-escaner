@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control de Acceso SODOMA</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 25px 15px;
+      background: #170308;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    h1 {
+      color: #ff315c;
+      font-size: 34px;
+      letter-spacing: 5px;
+    }
+
+    #lector {
+      width: 100%;
+      max-width: 420px;
+      margin: 30px auto;
+      overflow: hidden;
+      border: 2px solid #ff315c;
+      border-radius: 15px;
+    }
+
+    button {
+      background: #ff315c;
+      color: white;
+      border: 0;
+      padding: 15px 25px;
+      margin: 15px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #resultado {
+      padding: 20px;
+      margin: 20px auto;
+      max-width: 420px;
+      border-radius: 12px;
+      background: #32121a;
+      font-size: 18px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>SODOMA</h1>
+  <p>CONTROL DE ACCESO</p>
+
+  <div id="lector"></div>
+
+  <div id="resultado">
+    Esperando lectura del boleto...
+  </div>
+
+  <button id="activar" onclick="iniciarEscaner()">
+    ACTIVAR CÁMARA
+  </button>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <script>
+    let escaner = null;
+
+    function iniciarEscaner() {
+      if (escaner) return;
+
+      document.getElementById("resultado").innerText =
+        "Solicitando acceso a la cámara...";
+
+      escaner = new Html5Qrcode("lector");
+
+      escaner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 250 },
+
+        function(codigo) {
+          document.getElementById("resultado").innerText =
+            "QR detectado. Contenido: " + codigo;
+
+          escaner.stop().then(function() {
+            escaner = null;
+          });
+        }
+      ).catch(function(error) {
+        document.getElementById("resultado").innerText =
+          "No se pudo activar la cámara: " + error;
+
+        escaner = null;
+      });
+    }
+  </script>
+
+</body>
+</html>
