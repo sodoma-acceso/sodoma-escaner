@@ -75,36 +75,65 @@
   <script src="https://unpkg.com/html5-qrcode"></script>
 
   <script>
-    let escaner = null;
+  let escaner = null;
+  let procesando = false;
 
-    function iniciarEscaner() {
-      if (escaner) return;
+  function iniciarEscaner() {
+    if (escaner || procesando) return;
 
-      document.getElementById("resultado").innerText =
-        "Solicitando acceso a la cámara...";
+    document.getElementById("resultado").innerText =
+      "Activando cámara...";
 
-      escaner = new Html5Qrcode("lector");
+    escaner = new Html5Qrcode("lector");
 
-      escaner.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: 250 },
+    escaner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 250 },
 
-        function(codigo) {
-          document.getElementById("resultado").innerText =
-            "QR detectado. Contenido: " + codigo;
+      async function(codigo) {
+        if (procesando) return;
 
-          escaner.stop().then(function() {
-            escaner = null;
-          });
-        }
-      ).catch(function(error) {
+        procesando = true;
+
         document.getElementById("resultado").innerText =
-          "No se pudo activar la cámara: " + error;
+          "QR detectado. Validando boleto...";
 
-        escaner = null;
-      });
-    }
-  </script>
+        try {
+          await escaner.stop();
+          escaner = null;
+
+          const respuesta = await fetch("/api/scan", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              codigo: codigo
+            })
+          });
+
+          const resultado = await respuesta.json();
+
+          document.getElementById("resultado").innerText =
+            resultado.mensaje;
+
+        } catch (error) {
+          document.getElementById("resultado").innerText =
+            "Error al validar: " + error.message;
+
+        } finally {
+          procesando = false;
+        }
+      }
+
+    ).catch(function(error) {
+      document.getElementById("resultado").innerText =
+        "No se pudo activar la cámara: " + error;
+
+      escaner = null;
+    });
+  }
+</script>
 
 </body>
 </html>
